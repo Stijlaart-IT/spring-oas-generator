@@ -38,6 +38,10 @@ rm -rf \
   "$PROJECT_DIR/example-validation/spotify-validation/src/main/java/nl/stijlaartit/spotify/generated" \
   "$PROJECT_DIR/example-validation/pokeapi-validation/src/main/java/nl/stijlaartit/pokeapi/generated" \
   "$PROJECT_DIR/example-validation/spring-config-validation/src/main/java/nl/stijlaartit/springconfig/generated" \
+  "$PROJECT_DIR/example-validation/query-params-validation/src/main/java/nl/stijlaartit/queryparams/generated" \
+  "$PROJECT_DIR/example-validation/query-params-validation-spring6/target" \
+  "$PROJECT_DIR/example-validation/query-params-validation-spring6/src/main/java/nl/stijlaartit/queryparams/generated" \
+  "$PROJECT_DIR/example-validation/client-clashes-validation/src/main/java/nl/stijlaartit/clientclashes/generated" \
   "$PROJECT_DIR/example-validation/petstore-validation-maven-plugin/target/generated-sources/nl/stijlaartit/petstore/generated"
 
 echo "Generating petstore sources..."
@@ -82,7 +86,30 @@ java -jar "$SPRING_OAS_GENERATOR_CLI_JAR" \
   --openapi-spec "$PROJECT_DIR/examples/petstore.json" \
   --output-path "$PROJECT_DIR/example-validation/spring-config-validation/src/main/java" \
   --output-package "nl.stijlaartit.springconfig.generated" \
-  --spring-config-service-group-name "petstore"
+  --spring-config-service-group-name "petstore" \
+  --client-query-params-object
+
+echo "Generating query-params sources..."
+java -jar "$SPRING_OAS_GENERATOR_CLI_JAR" \
+  --openapi-spec "$PROJECT_DIR/examples/query-params.yml" \
+  --output-path "$PROJECT_DIR/example-validation/query-params-validation/src/main/java" \
+  --output-package "nl.stijlaartit.queryparams.generated" \
+  --client-query-params-object
+
+echo "Generating query-params Spring 6 sources..."
+java -jar "$SPRING_OAS_GENERATOR_CLI_JAR" \
+  --openapi-spec "$PROJECT_DIR/examples/query-params.yml" \
+  --output-path "$PROJECT_DIR/example-validation/query-params-validation-spring6/src/main/java" \
+  --output-package "nl.stijlaartit.queryparams.generated" \
+  --record-model-jackson-version 2 \
+  --client-query-params-object=true
+
+echo "Generating client-clashes sources..."
+java -jar "$SPRING_OAS_GENERATOR_CLI_JAR" \
+  --openapi-spec "$PROJECT_DIR/examples/client-clashes.yml" \
+  --output-path "$PROJECT_DIR/example-validation/client-clashes-validation/src/main/java" \
+  --output-package "nl.stijlaartit.clientclashes.generated" \
+  --client-query-params-object
 
 echo "Validating generated sources..."
 mvn -f "$PROJECT_DIR/example-validation/pom.xml" \

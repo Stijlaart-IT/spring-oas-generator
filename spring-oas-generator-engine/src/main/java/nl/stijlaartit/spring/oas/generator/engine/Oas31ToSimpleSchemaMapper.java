@@ -319,7 +319,7 @@ public final class Oas31ToSimpleSchemaMapper {
         return current;
     }
 
-    private List<SimpleParam> mapParams(OpenAPI openAPI, @Nullable List<Parameter> parameters, boolean pathOnly) {
+    private List<SimpleParam> mapParams(OpenAPI openAPI, @Nullable List<Parameter> parameters, boolean pathItemLevel) {
         if (parameters == null || parameters.isEmpty()) {
             return List.of();
         }
@@ -345,7 +345,8 @@ public final class Oas31ToSimpleSchemaMapper {
             if (paramIn == null) {
                 continue;
             }
-            if (pathOnly && paramIn != ParamIn.Path) {
+            // Headers declared on the path item are not inherited by its operations.
+            if (pathItemLevel && paramIn == ParamIn.Header) {
                 continue;
             }
             final SimpleSchema paramSchema = resolved.getSchema() == null

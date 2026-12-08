@@ -63,6 +63,9 @@
                         <configuration>
                             <openapiSpec>${project.basedir}/../../examples/petstore.json</openapiSpec>
                             <outputPackage>nl.stijlaartit.petstore.generated</outputPackage>
+                            <client>
+                                <queryParamsObject>true</queryParamsObject>
+                            </client>
                         </configuration>
                     </execution>
                 </executions>

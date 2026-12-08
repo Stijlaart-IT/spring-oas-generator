@@ -61,6 +61,7 @@ public class EngineIntegrationTest {
         return new String[]{
                 "petstore.json",
                 "pokeapi.yml",
+                "query-params.yml",
                 "realworld.yml",
                 "spotify.yml",
                 "variants.yml"

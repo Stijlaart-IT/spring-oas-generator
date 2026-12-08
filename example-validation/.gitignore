@@ -7,4 +7,7 @@ inline-request-body-validation/src/main/java/nl/stijlaartit/inlinerequestbody/ge
 variants-validation/src/main/java/nl/stijlaartit/variants/generated
 variants-validation-jackson2/src/main/java/nl/stijlaartit/variants/jackson2/generated
 pokeapi-validation/src/main/java/nl/stijlaartit/pokeapi/generated
+query-params-validation/src/main/java/nl/stijlaartit/queryparams/generated
+query-params-validation-spring6/src/main/java/nl/stijlaartit/queryparams/generated
+client-clashes-validation/src/main/java/nl/stijlaartit/clientclashes/generated
 petstore-validation-maven-plugin/target/generated-sources

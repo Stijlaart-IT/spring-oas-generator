@@ -1,0 +1,103 @@
+openapi: 3.0.3
+info:
+  title: Query params
+  version: 1.0.0
+paths:
+  /stores/{storeId}/items:
+    parameters:
+      - name: storeId
+        in: path
+        required: true
+        schema:
+          type: string
+      # Overridden by the GET operation.
+      - name: status
+        in: query
+        schema:
+          type: string
+      - $ref: '#/components/parameters/MaxResults'
+    get:
+      tags: [ items, search ]
+      operationId: searchItems
+      parameters:
+        - name: status
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/ItemStatus'
+        - name: tag
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+        - name: X-Request-Id
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Item'
+    post:
+      tags: [ items ]
+      operationId: createItem
+      parameters:
+        - name: dry-run
+          in: query
+          schema:
+            type: boolean
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Item'
+      responses:
+        '201':
+          description: Created item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+  /stores:
+    get:
+      parameters:
+        - name: country
+          in: query
+          schema:
+            type: string
+        - name: city
+          in: query
+          schema:
+            type: string
+      responses:
+        '204':
+          description: No content
+components:
+  parameters:
+    MaxResults:
+      name: max-results
+      in: query
+      schema:
+        type: integer
+  schemas:
+    ItemStatus:
+      type: string
+      enum: [ available, sold-out ]
+    Item:
+      type: object
+      required: [ name ]
+      properties:
+        name:
+          type: string

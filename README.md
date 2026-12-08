@@ -86,6 +86,9 @@ Full plugin configuration (all options):
                         <springConfig>
                             <serviceGroupName>petstore</serviceGroupName>
                         </springConfig>
+                        <client>
+                            <queryParamsObject>false</queryParamsObject>
+                        </client>
                     </configuration>
                 </execution>
             </executions>
@@ -219,6 +222,36 @@ For each generated operation, two methods are available:
 - A direct return method (`T` or `void`)
 - A `...ResponseEntity` method (`ResponseEntity<T>` or `ResponseEntity<Void>`)
 
+### 3. Group query parameters (optional)
+
+Operations with many query parameters get long method signatures. Enable `client.queryParamsObject`
+(CLI: `--client-query-params-object`) to also generate a query object for each operation with two or more query
+parameters. You then name the filters you use and leave out the others:
+
+```java
+var query = ItemsApi.SearchItemsQueryParams.builder()
+        .status(ItemStatus.AVAILABLE)
+        .tag(List.of("new", "sale"))
+        .build();
+
+List<Item> items = itemsApi.searchItemsWithQuery("store-42", query);
+ResponseEntity<List<Item>> response = itemsApi.searchItemsWithQueryResponseEntity("store-42", query);
+```
+
+No extra Spring configuration is needed. The new methods are Java default methods that call the annotated methods,
+so they work with both a manually created `HttpServiceProxyFactory` proxy (see step 1) and the generated
+`ApiConfiguration` (`springConfig.serviceGroupName`).
+
+- **Naming:** the query object is a record nested in the API interface, named `<Operation>QueryParams`. The methods are
+  `<operation>WithQuery` and `<operation>WithQueryResponseEntity`. A number is appended when a name is already taken.
+- **Arguments:** path variables, headers, and the request body stay separate arguments. The query object takes the
+  position of the first query parameter.
+- **Empty filters:** a value that is not set is `null` and is not sent. When all query parameters are optional, use
+  `builder().build()` for an unfiltered call.
+- **Required values:** creating a query object without a required value throws a `NullPointerException` that names the
+  parameter. Passing `null` as the query object also throws, before a request is sent.
+- **Existing methods:** the methods with one argument per parameter remain available.
+
 ## Configuration Reference
 
 | Property | Description | Maven Configuration | CLI Flag | Allowed Values |
@@ -229,6 +262,7 @@ For each generated operation, two methods are available:
 | `recordModel.builderMode` | Controls record builder generation and strictness. Default is `STRICT`. `DISABLED`: no builder. `STRICT`: builder enforces required non-null fields in `build()`. `RELAXED`: builder generated without required non-null enforcement in `build()`. | `<recordModel><builderMode>STRICT</builderMode></recordModel>` | `--record-model-builder-mode STRICT` | `DISABLED`, `STRICT`, `RELAXED` |
 | `recordModel.disableJacksonRequired` | Controls whether `@JsonProperty(required = true)` is emitted for required fields. Default is `false`. `true` disables required=true on generated `@JsonProperty` annotations for required fields. | `<recordModel><disableJacksonRequired>false</disableJacksonRequired></recordModel>` | `--record-model-disable-jackson-required` or `--record-model-disable-jackson-required=true|false` | `true`, `false` |
 | `recordModel.jacksonVersion` | Selects Jackson 2 vs Jackson 3 APIs in generated `NullWrapper` code. Default is `3`. `2` generates `com.fasterxml...` imports/APIs. `3` generates `tools.jackson...` imports/APIs. | `<recordModel><jacksonVersion>3</jacksonVersion></recordModel>` | `--record-model-jackson-version 3` | `2`, `3` |
+| `client.queryParamsObject` | Controls query object generation. Default is `false`. `true` adds a `<Operation>QueryParams` record and `...WithQuery` methods for each operation with two or more query parameters. See [Group query parameters](#3-group-query-parameters-optional). | `<client><queryParamsObject>true</queryParamsObject></client>` | `--client-query-params-object` or `--client-query-params-object=true\|false` | `true`, `false` |
 | `springConfig.serviceGroupName` | Enables Spring HTTP service config generation. When provided, generator emits `<outputPackage>.config.ApiConfiguration` with `@ImportHttpServices(group = "<value>", types = {...})`. When absent, no config class is generated. | `<springConfig><serviceGroupName>petstore</serviceGroupName></springConfig>` | `--spring-config-service-group-name petstore` | non-blank string |
 
 ## Development Requirements

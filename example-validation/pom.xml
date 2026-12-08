@@ -31,6 +31,9 @@
         <module>spring-config-validation</module>
         <module>petstore-validation-maven-plugin</module>
         <module>realworld-validation</module>
+        <module>query-params-validation</module>
+        <module>query-params-validation-spring6</module>
+        <module>client-clashes-validation</module>
     </modules>
 
     <dependencyManagement>
