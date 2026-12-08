@@ -8,6 +8,7 @@ import nl.stijlaartit.spring.oas.generator.domain.file.GenerationFile;
 import nl.stijlaartit.spring.oas.generator.domain.file.SpringConfigFile;
 
 import javax.lang.model.element.Modifier;
+import java.util.Objects;
 
 public class SpringConfigSerializer implements GenerationFileSerializer<SpringConfigFile> {
 
@@ -15,6 +16,18 @@ public class SpringConfigSerializer implements GenerationFileSerializer<SpringCo
             ClassName.get("org.springframework.context.annotation", "Configuration");
     private static final ClassName IMPORT_HTTP_SERVICES =
             ClassName.get("org.springframework.web.service.registry", "ImportHttpServices");
+    private static final ClassName CLIENT_TYPE =
+            ClassName.get("org.springframework.web.service.registry", "HttpServiceGroup", "ClientType");
+
+    private final ClientWriterConfig.IoMode ioMode;
+
+    public SpringConfigSerializer() {
+        this(ClientWriterConfig.IoMode.BLOCKING);
+    }
+
+    public SpringConfigSerializer(ClientWriterConfig.IoMode ioMode) {
+        this.ioMode = Objects.requireNonNull(ioMode, "ioMode");
+    }
 
     @Override
     public SerializedFile serialize(SpringConfigFile file) {
@@ -38,6 +51,10 @@ public class SpringConfigSerializer implements GenerationFileSerializer<SpringCo
                 .map(typeName -> ClassName.get(file.apiPackage(), typeName))
                 .toArray();
         importHttpServicesBuilder.addMember("types", "{" + joinedTypes + "}", typeArgs);
+        if (ioMode == ClientWriterConfig.IoMode.REACTIVE) {
+            // An unspecified client type resolves to REST_CLIENT, which cannot return Mono.
+            importHttpServicesBuilder.addMember("clientType", "$T.WEB_CLIENT", CLIENT_TYPE);
+        }
 
         TypeSpec typeSpec = TypeSpec.classBuilder(file.name())
                 .addModifiers(Modifier.PUBLIC)

@@ -34,6 +34,7 @@
         <module>query-params-validation</module>
         <module>query-params-validation-spring6</module>
         <module>client-clashes-validation</module>
+        <module>reactive-validation</module>
     </modules>
 
     <dependencyManagement>

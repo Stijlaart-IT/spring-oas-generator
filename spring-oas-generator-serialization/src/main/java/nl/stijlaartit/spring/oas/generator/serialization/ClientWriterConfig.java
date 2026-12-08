@@ -1,5 +1,8 @@
 package nl.stijlaartit.spring.oas.generator.serialization;
 
+import java.util.Locale;
+import java.util.Optional;
+
 public record ClientWriterConfig(IoMode ioMode, boolean queryParamsObject) {
 
     public ClientWriterConfig(IoMode ioMode) {
@@ -12,6 +15,17 @@ public record ClientWriterConfig(IoMode ioMode, boolean queryParamsObject) {
 
     public enum IoMode {
         BLOCKING,
-        REACTIVE
+        REACTIVE;
+
+        public static Optional<IoMode> parse(String value) {
+            if (value == null) {
+                return Optional.empty();
+            }
+            return switch (value.trim().toLowerCase(Locale.ROOT)) {
+                case "blocking" -> Optional.of(BLOCKING);
+                case "reactive" -> Optional.of(REACTIVE);
+                default -> Optional.empty();
+            };
+        }
     }
 }

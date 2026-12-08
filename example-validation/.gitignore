@@ -10,4 +10,5 @@ pokeapi-validation/src/main/java/nl/stijlaartit/pokeapi/generated
 query-params-validation/src/main/java/nl/stijlaartit/queryparams/generated
 query-params-validation-spring6/src/main/java/nl/stijlaartit/queryparams/generated
 client-clashes-validation/src/main/java/nl/stijlaartit/clientclashes/generated
+reactive-validation/src/main/java/nl/stijlaartit/reactive/generated
 petstore-validation-maven-plugin/target/generated-sources

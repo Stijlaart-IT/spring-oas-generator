@@ -42,6 +42,7 @@ rm -rf \
   "$PROJECT_DIR/example-validation/query-params-validation-spring6/target" \
   "$PROJECT_DIR/example-validation/query-params-validation-spring6/src/main/java/nl/stijlaartit/queryparams/generated" \
   "$PROJECT_DIR/example-validation/client-clashes-validation/src/main/java/nl/stijlaartit/clientclashes/generated" \
+  "$PROJECT_DIR/example-validation/reactive-validation/src/main/java/nl/stijlaartit/reactive/generated" \
   "$PROJECT_DIR/example-validation/petstore-validation-maven-plugin/target/generated-sources/nl/stijlaartit/petstore/generated"
 
 echo "Generating petstore sources..."
@@ -110,6 +111,15 @@ java -jar "$SPRING_OAS_GENERATOR_CLI_JAR" \
   --output-path "$PROJECT_DIR/example-validation/client-clashes-validation/src/main/java" \
   --output-package "nl.stijlaartit.clientclashes.generated" \
   --client-query-params-object
+
+echo "Generating reactive sources..."
+java -jar "$SPRING_OAS_GENERATOR_CLI_JAR" \
+  --openapi-spec "$PROJECT_DIR/examples/query-params.yml" \
+  --output-path "$PROJECT_DIR/example-validation/reactive-validation/src/main/java" \
+  --output-package "nl.stijlaartit.reactive.generated" \
+  --client-io-mode reactive \
+  --client-query-params-object \
+  --spring-config-service-group-name "reactive"
 
 echo "Validating generated sources..."
 mvn -f "$PROJECT_DIR/example-validation/pom.xml" \

@@ -36,6 +36,7 @@ public class GeneratorCliApplication implements ApplicationRunner {
     private static final String OPTION_RECORD_MODEL_JACKSON_VERSION = "record-model-jackson-version";
     private static final String OPTION_SPRING_CONFIG_SERVICE_GROUP_NAME = "spring-config-service-group-name";
     private static final String OPTION_CLIENT_QUERY_PARAMS_OBJECT = "client-query-params-object";
+    private static final String OPTION_CLIENT_IO_MODE = "client-io-mode";
 
     public static void main(String[] args) {
         SpringApplication.run(GeneratorCliApplication.class, args);
@@ -49,7 +50,7 @@ public class GeneratorCliApplication implements ApplicationRunner {
         Optional<String> outputPathOpt = getSingleValue(parsedOptions, OPTION_OUTPUT_PATH);
         Optional<String> outputPackageOpt = getSingleValue(parsedOptions, OPTION_OUTPUT_PACKAGE);
         if (specFileOpt.isEmpty() || outputPathOpt.isEmpty() || outputPackageOpt.isEmpty()) {
-            LOG.error("Usage: --{} <openapi-spec-file> --{} <output-path> --{} <output-package> [--{} <DISABLED|STRICT|RELAXED>] [--{}[=<true|false>]] [--{} <2|3>] [--{} <name>] [--{}[=<true|false>]]",
+            LOG.error("Usage: --{} <openapi-spec-file> --{} <output-path> --{} <output-package> [--{} <DISABLED|STRICT|RELAXED>] [--{}[=<true|false>]] [--{} <2|3>] [--{} <name>] [--{}[=<true|false>]] [--{} <blocking|reactive>]",
                     OPTION_OPENAPI_SPEC,
                     OPTION_OUTPUT_PATH,
                     OPTION_OUTPUT_PACKAGE,
@@ -57,7 +58,8 @@ public class GeneratorCliApplication implements ApplicationRunner {
                     OPTION_RECORD_MODEL_DISABLE_JACKSON_REQUIRED,
                     OPTION_RECORD_MODEL_JACKSON_VERSION,
                     OPTION_SPRING_CONFIG_SERVICE_GROUP_NAME,
-                    OPTION_CLIENT_QUERY_PARAMS_OBJECT);
+                    OPTION_CLIENT_QUERY_PARAMS_OBJECT,
+                    OPTION_CLIENT_IO_MODE);
             System.exit(1);
         }
         String specFile = specFileOpt.orElseThrow();
@@ -123,12 +125,18 @@ public class GeneratorCliApplication implements ApplicationRunner {
             System.exit(1);
         }
 
+        ClientWriterConfig.IoMode ioMode = parseIoMode(parsedOptions, OPTION_CLIENT_IO_MODE).orElse(null);
+        if (ioMode == null) {
+            LOG.error("Invalid --{} value. Allowed values: blocking, reactive.", OPTION_CLIENT_IO_MODE);
+            System.exit(1);
+        }
+
         final var logger = new Slf4jLogger(LOG);
         RecordModelWriterConfig recordModelWriterConfig =
                 new RecordModelWriterConfig(builderMode, disableJacksonRequired);
         GeneratorConfig generatorConfig = new GeneratorConfig(specPath, outputDir, trimmedPackage)
                 .withRecordModelWriterConfig(recordModelWriterConfig)
-                .withClientWriterConfig(new ClientWriterConfig(ClientWriterConfig.IoMode.BLOCKING, queryParamsObject))
+                .withClientWriterConfig(new ClientWriterConfig(ioMode, queryParamsObject))
                 .withNullWrapperSerializerConfig(new NullWrapperSerializerConfig(jacksonVersion));
         if (springConfigServiceGroupNameOpt.isPresent()) {
             try {
@@ -188,6 +196,21 @@ public class GeneratorCliApplication implements ApplicationRunner {
             case "false" -> Optional.of(false);
             default -> Optional.empty();
         };
+    }
+
+    /**
+     * Parses the client IO mode, which is {@code blocking} when absent.
+     * Returns an empty result when the option is given without a valid value.
+     */
+    static Optional<ClientWriterConfig.IoMode> parseIoMode(Map<String, List<String>> options, String optionName) {
+        List<String> values = options.get(optionName);
+        if (values == null) {
+            return Optional.of(ClientWriterConfig.IoMode.BLOCKING);
+        }
+        if (values.isEmpty()) {
+            return Optional.empty();
+        }
+        return ClientWriterConfig.IoMode.parse(values.getLast());
     }
 
     static Map<String, List<String>> parseNamedOptions(String[] sourceArgs) {
