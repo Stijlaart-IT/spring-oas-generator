@@ -69,6 +69,41 @@ class GenerateMojoTest {
     }
 
     @Test
+    void generatesBlockingClientWhenClientConfigurationIsOmitted() throws Exception {
+        mojo().execute();
+
+        assertTrue(generatedClient().contains("void searchItems("));
+        assertFalse(generatedClient().contains("Mono"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"reactive", "REACTIVE"})
+    void generatesReactiveClientWhenEnabled(String ioMode) throws Exception {
+        ClientConfiguration clientConfiguration = new ClientConfiguration();
+        setField(clientConfiguration, "ioMode", ioMode);
+        GenerateMojo mojo = mojo();
+        setField(mojo, "client", clientConfiguration);
+
+        mojo.execute();
+
+        assertTrue(generatedClient().contains("Mono<Void> searchItems("));
+        assertTrue(generatedClient().contains("Mono<ResponseEntity<Void>> searchItemsResponseEntity("));
+    }
+
+    @Test
+    void throwsForInvalidIoMode() throws Exception {
+        ClientConfiguration clientConfiguration = new ClientConfiguration();
+        setField(clientConfiguration, "ioMode", "async");
+        GenerateMojo mojo = mojo();
+        setField(mojo, "client", clientConfiguration);
+
+        MojoExecutionException exception = assertThrows(MojoExecutionException.class, mojo::execute);
+
+        assertEquals("Invalid client.ioMode: async. Allowed values: blocking, reactive.",
+                exception.getCause().getMessage());
+    }
+
+    @Test
     void throwsWhenSpringConfigIsConfiguredWithoutServiceGroupName() throws Exception {
         Path tempDir = Files.createTempDirectory("spring-oas-generator-mojo-test");
         Path spec = tempDir.resolve("openapi.yml");

@@ -95,7 +95,7 @@ public class Generator {
                 new EnumModelSerializer(modelsPackage, implementsByModel),
                 new UnionModelSerializer(modelsPackage),
                 new ClientSerializer(clientPackage, modelsPackage, config.clientWriterConfig()),
-                new SpringConfigSerializer(),
+                new SpringConfigSerializer(config.clientWriterConfig().ioMode()),
                 new PackageInfoSerializer(),
                 nullWrapperSerializer
         );

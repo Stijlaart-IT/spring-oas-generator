@@ -1,0 +1,5 @@
+spring:
+  http:
+    serviceclient:
+      reactive:
+        base-url: ${MOCKSERVER_URL}

@@ -88,6 +88,7 @@ Full plugin configuration (all options):
                         </springConfig>
                         <client>
                             <queryParamsObject>false</queryParamsObject>
+                            <ioMode>blocking</ioMode>
                         </client>
                     </configuration>
                 </execution>
@@ -252,6 +253,29 @@ so they work with both a manually created `HttpServiceProxyFactory` proxy (see s
   parameter. Passing `null` as the query object also throws, before a request is sent.
 - **Existing methods:** the methods with one argument per parameter remain available.
 
+### 4. Reactive clients (optional)
+
+Set `client.ioMode` to `reactive` (CLI: `--client-io-mode reactive`) to generate clients that return
+`Mono<T>` and `Mono<ResponseEntity<T>>` instead of `T` and `ResponseEntity<T>`. Operations without a response body
+return `Mono<Void>` and `Mono<ResponseEntity<Void>>`. The default, `blocking`, leaves the output unchanged.
+
+Reactive clients need a `WebClient`, for example from `spring-boot-starter-webclient`:
+
+```java
+WebClient webClient = WebClient.builder()
+        .baseUrl("https://api.example.com")
+        .build();
+PetApi petApi = HttpServiceProxyFactory.builderFor(WebClientAdapter.create(webClient))
+        .build()
+        .createClient(PetApi.class);
+
+Mono<Pet> created = petApi.addPet(input);
+```
+
+The generated `ApiConfiguration` (`springConfig.serviceGroupName`) sets
+`clientType = HttpServiceGroup.ClientType.WEB_CLIENT` for reactive clients, so the service group is backed by a
+`WebClient`. Query objects (`client.queryParamsObject`) work in both modes.
+
 ## Configuration Reference
 
 | Property | Description | Maven Configuration | CLI Flag | Allowed Values |
@@ -263,6 +287,7 @@ so they work with both a manually created `HttpServiceProxyFactory` proxy (see s
 | `recordModel.disableJacksonRequired` | Controls whether `@JsonProperty(required = true)` is emitted for required fields. Default is `false`. `true` disables required=true on generated `@JsonProperty` annotations for required fields. | `<recordModel><disableJacksonRequired>false</disableJacksonRequired></recordModel>` | `--record-model-disable-jackson-required` or `--record-model-disable-jackson-required=true|false` | `true`, `false` |
 | `recordModel.jacksonVersion` | Selects Jackson 2 vs Jackson 3 APIs in generated `NullWrapper` code. Default is `3`. `2` generates `com.fasterxml...` imports/APIs. `3` generates `tools.jackson...` imports/APIs. | `<recordModel><jacksonVersion>3</jacksonVersion></recordModel>` | `--record-model-jackson-version 3` | `2`, `3` |
 | `client.queryParamsObject` | Controls query object generation. Default is `false`. `true` adds a `<Operation>QueryParams` record and `...WithQuery` methods for each operation with two or more query parameters. See [Group query parameters](#3-group-query-parameters-optional). | `<client><queryParamsObject>true</queryParamsObject></client>` | `--client-query-params-object` or `--client-query-params-object=true\|false` | `true`, `false` |
+| `client.ioMode` | Controls the return types of generated client methods. Default is `blocking`. `blocking` returns `T` and `ResponseEntity<T>`. `reactive` returns `Mono<T>` and `Mono<ResponseEntity<T>>`, and the generated Spring configuration uses a `WebClient`. See [Reactive clients](#4-reactive-clients-optional). Case-insensitive. | `<client><ioMode>reactive</ioMode></client>` | `--client-io-mode reactive` | `blocking`, `reactive` |
 | `springConfig.serviceGroupName` | Enables Spring HTTP service config generation. When provided, generator emits `<outputPackage>.config.ApiConfiguration` with `@ImportHttpServices(group = "<value>", types = {...})`. When absent, no config class is generated. | `<springConfig><serviceGroupName>petstore</serviceGroupName></springConfig>` | `--spring-config-service-group-name petstore` | non-blank string |
 
 ## Development Requirements

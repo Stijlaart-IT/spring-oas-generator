@@ -78,12 +78,16 @@ public class GenerateMojo extends AbstractMojo {
                             "Invalid recordModel.jacksonVersion: " + recordModel.jacksonVersion()
                                     + ". Allowed values: 2, 3."
                     ));
+            ClientWriterConfig.IoMode ioMode = ClientWriterConfig.IoMode.parse(client.ioMode())
+                    .orElseThrow(() -> new MojoExecutionException(
+                            "Invalid client.ioMode: " + client.ioMode()
+                                    + ". Allowed values: blocking, reactive."
+                    ));
             RecordModelWriterConfig recordModelWriterConfig =
                     new RecordModelWriterConfig(builderMode, recordModel.disableJacksonRequired());
             GeneratorConfig generatorConfig = new GeneratorConfig(specPath, outputDir, trimmedPackage)
                     .withRecordModelWriterConfig(recordModelWriterConfig)
-                    .withClientWriterConfig(new ClientWriterConfig(
-                            ClientWriterConfig.IoMode.BLOCKING, client.queryParamsObject()))
+                    .withClientWriterConfig(new ClientWriterConfig(ioMode, client.queryParamsObject()))
                     .withNullWrapperSerializerConfig(new NullWrapperSerializerConfig(jacksonVersion));
             if (springConfig != null) {
                 String serviceGroupName = springConfig.serviceGroupName() == null ? "" : springConfig.serviceGroupName().trim();
