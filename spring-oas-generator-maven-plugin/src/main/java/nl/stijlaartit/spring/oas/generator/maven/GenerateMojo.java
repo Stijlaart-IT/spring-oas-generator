@@ -4,6 +4,7 @@ import nl.stijlaartit.spring.oas.generator.engine.Generator;
 import nl.stijlaartit.spring.oas.generator.engine.GeneratorConfig;
 import nl.stijlaartit.spring.oas.generator.engine.SpringConfigGenerationConfig;
 import nl.stijlaartit.spring.oas.generator.serialization.BuilderMode;
+import nl.stijlaartit.spring.oas.generator.serialization.ClientWriterConfig;
 import nl.stijlaartit.spring.oas.generator.serialization.JacksonVersion;
 import nl.stijlaartit.spring.oas.generator.serialization.NullWrapperSerializerConfig;
 import nl.stijlaartit.spring.oas.generator.serialization.RecordModelWriterConfig;
@@ -32,6 +33,9 @@ public class GenerateMojo extends AbstractMojo {
 
     @Parameter
     private SpringConfigConfiguration springConfig;
+
+    @Parameter
+    private ClientConfiguration client = new ClientConfiguration();
 
     @Parameter(defaultValue = "${project}", readonly = true, required = true)
     private MavenProject project;
@@ -78,6 +82,8 @@ public class GenerateMojo extends AbstractMojo {
                     new RecordModelWriterConfig(builderMode, recordModel.disableJacksonRequired());
             GeneratorConfig generatorConfig = new GeneratorConfig(specPath, outputDir, trimmedPackage)
                     .withRecordModelWriterConfig(recordModelWriterConfig)
+                    .withClientWriterConfig(new ClientWriterConfig(
+                            ClientWriterConfig.IoMode.BLOCKING, client.queryParamsObject()))
                     .withNullWrapperSerializerConfig(new NullWrapperSerializerConfig(jacksonVersion));
             if (springConfig != null) {
                 String serviceGroupName = springConfig.serviceGroupName() == null ? "" : springConfig.serviceGroupName().trim();

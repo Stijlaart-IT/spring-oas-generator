@@ -1,0 +1,100 @@
+# Operations and parameters that need other names in Java than a straight mapping would give them.
+openapi: 3.0.3
+info:
+  title: Client clashes
+  version: 1.0.0
+paths:
+  /users/{id}:
+    get:
+      operationId: findUser
+      tags: [clashes]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+        - {name: id, in: query, schema: {type: string}}
+        - {name: user_id, in: query, schema: {type: string}}
+        - {name: userId, in: query, schema: {type: string}}
+        - {name: body, in: query, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: {type: string}
+      responses:
+        "204":
+          description: No content
+  /accounts/first:
+    get:
+      operationId: get_account
+      tags: [clashes]
+      responses:
+        "200":
+          description: First account
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  first: {type: string}
+  /accounts/second:
+    get:
+      operationId: getAccount
+      tags: [clashes]
+      responses:
+        "200":
+          description: Second account
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  second: {type: string}
+  /search:
+    get:
+      operationId: find
+      tags: [clashes]
+      responses:
+        "204":
+          description: No content
+  /search/entity:
+    get:
+      operationId: findResponseEntity
+      tags: [clashes]
+      responses:
+        "204":
+          description: No content
+  /tags/names:
+    get:
+      operationId: list_tags
+      tags: [clashes]
+      parameters:
+        - {name: tag, in: query, schema: {type: array, items: {type: string}}}
+      responses:
+        "204":
+          description: No content
+  /tags/ids:
+    get:
+      operationId: listTags
+      tags: [clashes]
+      parameters:
+        - {name: tag, in: query, schema: {type: array, items: {type: integer}}}
+      responses:
+        "204":
+          description: No content
+  /description:
+    get:
+      operationId: toString
+      tags: [clashes]
+      parameters:
+        - {name: verbose, in: query, schema: {type: boolean}}
+      responses:
+        "204":
+          description: No content
+  /notifications:
+    post:
+      operationId: notify
+      tags: [clashes]
+      responses:
+        "204":
+          description: No content

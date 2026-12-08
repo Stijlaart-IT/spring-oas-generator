@@ -4,6 +4,7 @@ import nl.stijlaartit.spring.oas.generator.engine.Generator;
 import nl.stijlaartit.spring.oas.generator.engine.GeneratorConfig;
 import nl.stijlaartit.spring.oas.generator.engine.SpringConfigGenerationConfig;
 import nl.stijlaartit.spring.oas.generator.serialization.BuilderMode;
+import nl.stijlaartit.spring.oas.generator.serialization.ClientWriterConfig;
 import nl.stijlaartit.spring.oas.generator.serialization.JacksonVersion;
 import nl.stijlaartit.spring.oas.generator.serialization.NullWrapperSerializerConfig;
 import nl.stijlaartit.spring.oas.generator.serialization.RecordModelWriterConfig;
@@ -19,6 +20,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -33,6 +35,7 @@ public class GeneratorCliApplication implements ApplicationRunner {
     private static final String OPTION_RECORD_MODEL_DISABLE_JACKSON_REQUIRED = "record-model-disable-jackson-required";
     private static final String OPTION_RECORD_MODEL_JACKSON_VERSION = "record-model-jackson-version";
     private static final String OPTION_SPRING_CONFIG_SERVICE_GROUP_NAME = "spring-config-service-group-name";
+    private static final String OPTION_CLIENT_QUERY_PARAMS_OBJECT = "client-query-params-object";
 
     public static void main(String[] args) {
         SpringApplication.run(GeneratorCliApplication.class, args);
@@ -46,14 +49,15 @@ public class GeneratorCliApplication implements ApplicationRunner {
         Optional<String> outputPathOpt = getSingleValue(parsedOptions, OPTION_OUTPUT_PATH);
         Optional<String> outputPackageOpt = getSingleValue(parsedOptions, OPTION_OUTPUT_PACKAGE);
         if (specFileOpt.isEmpty() || outputPathOpt.isEmpty() || outputPackageOpt.isEmpty()) {
-            LOG.error("Usage: --{} <openapi-spec-file> --{} <output-path> --{} <output-package> [--{} <DISABLED|STRICT|RELAXED>] [--{}[=<true|false>]] [--{} <2|3>] [--{} <name>]",
+            LOG.error("Usage: --{} <openapi-spec-file> --{} <output-path> --{} <output-package> [--{} <DISABLED|STRICT|RELAXED>] [--{}[=<true|false>]] [--{} <2|3>] [--{} <name>] [--{}[=<true|false>]]",
                     OPTION_OPENAPI_SPEC,
                     OPTION_OUTPUT_PATH,
                     OPTION_OUTPUT_PACKAGE,
                     OPTION_RECORD_MODEL_BUILDER_MODE,
                     OPTION_RECORD_MODEL_DISABLE_JACKSON_REQUIRED,
                     OPTION_RECORD_MODEL_JACKSON_VERSION,
-                    OPTION_SPRING_CONFIG_SERVICE_GROUP_NAME);
+                    OPTION_SPRING_CONFIG_SERVICE_GROUP_NAME,
+                    OPTION_CLIENT_QUERY_PARAMS_OBJECT);
             System.exit(1);
         }
         String specFile = specFileOpt.orElseThrow();
@@ -112,11 +116,19 @@ public class GeneratorCliApplication implements ApplicationRunner {
             System.exit(1);
         }
 
+        Boolean queryParamsObject = parseStrictBooleanFlag(parsedOptions, OPTION_CLIENT_QUERY_PARAMS_OBJECT)
+                .orElse(null);
+        if (queryParamsObject == null) {
+            LOG.error("Invalid --{} value. Allowed values: true, false.", OPTION_CLIENT_QUERY_PARAMS_OBJECT);
+            System.exit(1);
+        }
+
         final var logger = new Slf4jLogger(LOG);
         RecordModelWriterConfig recordModelWriterConfig =
                 new RecordModelWriterConfig(builderMode, disableJacksonRequired);
         GeneratorConfig generatorConfig = new GeneratorConfig(specPath, outputDir, trimmedPackage)
                 .withRecordModelWriterConfig(recordModelWriterConfig)
+                .withClientWriterConfig(new ClientWriterConfig(ClientWriterConfig.IoMode.BLOCKING, queryParamsObject))
                 .withNullWrapperSerializerConfig(new NullWrapperSerializerConfig(jacksonVersion));
         if (springConfigServiceGroupNameOpt.isPresent()) {
             try {
@@ -157,6 +169,25 @@ public class GeneratorCliApplication implements ApplicationRunner {
             return true;
         }
         return Boolean.parseBoolean(value.trim());
+    }
+
+    /**
+     * Parses a flag that is {@code false} when absent and {@code true} when given without a value.
+     * Returns an empty result for a value other than {@code true} or {@code false}.
+     */
+    static Optional<Boolean> parseStrictBooleanFlag(Map<String, List<String>> options, String optionName) {
+        List<String> values = options.get(optionName);
+        if (values == null) {
+            return Optional.of(false);
+        }
+        if (values.isEmpty()) {
+            return Optional.of(true);
+        }
+        return switch (values.getLast().trim().toLowerCase(Locale.ROOT)) {
+            case "true" -> Optional.of(true);
+            case "false" -> Optional.of(false);
+            default -> Optional.empty();
+        };
     }
 
     static Map<String, List<String>> parseNamedOptions(String[] sourceArgs) {

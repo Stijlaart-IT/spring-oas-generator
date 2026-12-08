@@ -38,9 +38,13 @@ Only these methods are generated:
 ### Parameters and request/response handling
 
 - Supported parameter locations: `path`, `query`, `header`.
-- Path-level and operation-level parameters are merged; operation-level definitions override path-level ones with the same `in + name` key.
+- Path-level and operation-level parameters are merged; operation-level definitions override path-level ones with the same `in + name` key. Header parameters declared at path level are not inherited.
 - For request/response content, `application/json` is preferred; otherwise the first available media type is used.
 - `application/octet-stream` with `type: string, format: binary` maps to Spring `Resource` for request bodies.
+- A `GET` operation with a request body is declared with `@HttpExchange(method = "GET")`, because `@GetExchange` cannot state a content type.
+- Parameters that map to the same Java name, or to the `body` argument of the request body, get a numeric suffix in declaration order (`userId`, `userId2`). The annotation keeps the OpenAPI name.
+- An operation whose methods would repeat an earlier signature in the same interface gets a numeric suffix (`getUser2`), following the order of the spec. Other overloads keep their name.
+- No method is named `equals`, `getClass`, `hashCode`, or `toString`; such an operation always gets a suffix. `notify`, `notifyAll`, and `wait` get one only without parameters.
 
 ### 2xx response rule
 
@@ -50,6 +54,14 @@ Client return types are determined from 2xx responses:
 - If multiple 2xx responses have bodies with the **same** schema, the first is used.
 - If multiple 2xx responses have **different** body schemas, generation fails.
 - If no 2xx response has a body, return type is `void`.
+
+### Query parameter objects (opt-in)
+
+With `client.queryParamsObject` enabled, each operation with two or more query parameters also gets a record with a builder and two default methods (`...WithQuery` and `...WithQueryResponseEntity`).
+
+The default methods unpack the record and call the original annotated methods. Spring therefore binds, converts, and encodes the values exactly as for a direct call, and applications need no custom `HttpServiceArgumentResolver` or other configuration. The trade-off is that these operations expose both the flat and the grouped methods.
+
+Grouped calls inherit the behavior of the flat methods, including its limits: OpenAPI query serialization styles such as `deepObject` and `explode: false` are not specifically supported.
 
 ### Blocking and reactive variants
 

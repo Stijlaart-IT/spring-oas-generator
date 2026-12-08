@@ -3,6 +3,7 @@ package nl.stijlaartit.springconfig.generated;
 import mockwebserver3.MockWebServer;
 import mockwebserver3.MockResponse;
 import nl.stijlaartit.springconfig.generated.client.PetApi;
+import nl.stijlaartit.springconfig.generated.client.UserApi;
 import nl.stijlaartit.springconfig.generated.models.Category;
 import nl.stijlaartit.springconfig.generated.models.Pet;
 import nl.stijlaartit.springconfig.generated.models.PetStatus;
@@ -38,6 +39,9 @@ public class ConfigIntegrationTest {
     @Autowired
     private PetApi petApi;
 
+    @Autowired
+    private UserApi userApi;
+
     @DynamicPropertySource
     static void setMockServerEnvVariable(DynamicPropertyRegistry registry) {
         registry.add("MOCKSERVER_URL", () -> "http://" + server.getHostName() + ":" + server.getPort());
@@ -63,5 +67,23 @@ public class ConfigIntegrationTest {
         var request = server.takeRequest();
         assertThat(request.getMethod()).isEqualTo("POST");
         assertThat(request.getUrl().encodedPath()).isEqualTo("/pet");
+    }
+
+    @Test
+    void shouldSendQueryParamsObjectWithoutAdditionalConfiguration() throws InterruptedException {
+        server.enqueue(new MockResponse.Builder()
+                .addHeader("Content-Type", "application/json")
+                .body("\"session\"")
+                .build());
+
+        userApi.loginUserWithQuery(UserApi.LoginUserQueryParams.builder()
+                .username("jane doe")
+                .build());
+
+        var request = server.takeRequest();
+        assertThat(request.getMethod()).isEqualTo("GET");
+        assertThat(request.getUrl().encodedPath()).isEqualTo("/user/login");
+        assertThat(request.getUrl().queryParameter("username")).isEqualTo("jane doe");
+        assertThat(request.getUrl().queryParameterNames()).containsExactly("username");
     }
 }

@@ -30,6 +30,7 @@ updates:
     open-pull-requests-limit: 10
     exclude-paths:
       - "variants-validation-jackson2/pom.xml"
+      - "query-params-validation-spring6/pom.xml"
     cooldown:
       default-days: 5
     commit-message:
@@ -43,7 +44,9 @@ updates:
           - "patch"
 
   - package-ecosystem: "maven"
-    directory: "/example-validation/variants-validation-jackson2"
+    directories:
+      - "/example-validation/variants-validation-jackson2"
+      - "/example-validation/query-params-validation-spring6"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -59,7 +62,7 @@ updates:
         update-types:
           - "version-update:semver-major"
     groups:
-      maven-variants-validation-jackson2-minor-patch:
+      maven-spring-boot-3-validation-minor-patch:
         patterns:
           - "*"
         update-types:

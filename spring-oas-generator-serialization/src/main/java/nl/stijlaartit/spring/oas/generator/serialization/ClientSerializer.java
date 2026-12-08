@@ -18,7 +18,9 @@ import nl.stijlaartit.spring.oas.generator.domain.file.ParameterModel;
 import nl.stijlaartit.spring.oas.generator.domain.file.TypeDescriptor;
 
 import javax.lang.model.element.Modifier;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 public class ClientSerializer implements GenerationFileSerializer<ApiFile> {
 
@@ -32,6 +34,8 @@ public class ClientSerializer implements GenerationFileSerializer<ApiFile> {
             "org.springframework.web.service.annotation", "DeleteExchange");
     private static final ClassName PATCH_EXCHANGE = ClassName.get(
             "org.springframework.web.service.annotation", "PatchExchange");
+    private static final ClassName HTTP_EXCHANGE = ClassName.get(
+            "org.springframework.web.service.annotation", "HttpExchange");
 
     private static final ClassName PATH_VARIABLE = ClassName.get(
             "org.springframework.web.bind.annotation", "PathVariable");
@@ -53,6 +57,9 @@ public class ClientSerializer implements GenerationFileSerializer<ApiFile> {
     private static final TypeDescriptor SPRING_RESOURCE_TYPE_DESCRIPTOR =
             TypeDescriptor.qualified("org.springframework.core.io", new JavaTypeName.Generated("Resource"));
 
+    static final String BODY_PARAMETER_NAME = "body";
+    static final String RESPONSE_ENTITY_SUFFIX = "ResponseEntity";
+
     private final String clientPackage;
     private final ClientWriterConfig config;
 
@@ -71,14 +78,25 @@ public class ClientSerializer implements GenerationFileSerializer<ApiFile> {
         return generationFile instanceof ApiFile;
     }
 
-    JavaFile toJavaFile(ApiFile client) {
+    JavaFile toJavaFile(ApiFile file) {
+        ApiFile client = new ApiFile(file.name(), OperationMethodNames.makeUnique(file.getOperations()));
         TypeSpec.Builder interfaceBuilder = TypeSpec.interfaceBuilder(client.name())
                 .addModifiers(Modifier.PUBLIC)
                 .addAnnotation(GeneratedAnnotation.spec());
 
+        QueryParamsObjects queryParamsObjects = config.queryParamsObject()
+                ? new QueryParamsObjects(clientPackage, client)
+                : null;
         for (ApiOperation operation : client.getOperations()) {
             interfaceBuilder.addMethod(toMethodSpec(operation, false));
             interfaceBuilder.addMethod(toMethodSpec(operation, true));
+            if (queryParamsObjects != null) {
+                queryParamsObjects.group(operation).ifPresent(group -> {
+                    interfaceBuilder.addMethod(group.delegatingMethod(false, resolveReturnType(operation, false)));
+                    interfaceBuilder.addMethod(group.delegatingMethod(true, resolveReturnType(operation, true)));
+                    interfaceBuilder.addType(group.recordType());
+                });
+            }
         }
 
         return JavaFile.builder(clientPackage, interfaceBuilder.build())
@@ -89,7 +107,7 @@ public class ClientSerializer implements GenerationFileSerializer<ApiFile> {
     private MethodSpec toMethodSpec(ApiOperation operation, boolean responseEntityVariant) {
         String methodName = operation.name().value();
         if (responseEntityVariant) {
-            methodName = methodName + "ResponseEntity";
+            methodName = methodName + RESPONSE_ENTITY_SUFFIX;
         }
 
         MethodSpec.Builder methodBuilder = MethodSpec.methodBuilder(methodName)
@@ -107,14 +125,15 @@ public class ClientSerializer implements GenerationFileSerializer<ApiFile> {
 
         methodBuilder.returns(resolveReturnType(operation, responseEntityVariant));
 
-        for (ParameterModel param : operation.parameters()) {
-            methodBuilder.addParameter(toParameterSpec(param));
+        List<String> parameterNames = parameterNames(operation);
+        for (int i = 0; i < parameterNames.size(); i++) {
+            methodBuilder.addParameter(toParameterSpec(operation.parameters().get(i), parameterNames.get(i)));
         }
 
         if (operation.requestBody() != null) {
             methodBuilder.addParameter(
                     ParameterSpec.builder(
-                            TypeNameResolver.resolve(operation.requestBody()), "body"
+                            TypeNameResolver.resolve(operation.requestBody()), BODY_PARAMETER_NAME
                     ).addAnnotation(REQUEST_BODY).build()
             );
         }
@@ -151,8 +170,11 @@ public class ClientSerializer implements GenerationFileSerializer<ApiFile> {
     }
 
     private AnnotationSpec exchangeAnnotation(ApiHttpMethod method, String path, String accept, String contentType) {
+        boolean hasContentType = contentType != null && !contentType.isBlank();
+        // @GetExchange has no contentType attribute, so such an operation needs the generic annotation.
+        boolean generic = method == ApiHttpMethod.GET && hasContentType;
         ClassName annotationType = switch (method) {
-            case GET -> GET_EXCHANGE;
+            case GET -> generic ? HTTP_EXCHANGE : GET_EXCHANGE;
             case POST -> POST_EXCHANGE;
             case PUT -> PUT_EXCHANGE;
             case DELETE -> DELETE_EXCHANGE;
@@ -160,10 +182,13 @@ public class ClientSerializer implements GenerationFileSerializer<ApiFile> {
         };
         AnnotationSpec.Builder annotationBuilder = AnnotationSpec.builder(annotationType)
                 .addMember("value", "$S", path);
+        if (generic) {
+            annotationBuilder.addMember("method", "$S", method.name());
+        }
         if (accept != null && !accept.isBlank()) {
             annotationBuilder.addMember("accept", "$S", accept);
         }
-        if (contentType != null && !contentType.isBlank()) {
+        if (hasContentType) {
             annotationBuilder.addMember("contentType", "$S", contentType);
         }
         return annotationBuilder.build();
@@ -179,14 +204,12 @@ public class ClientSerializer implements GenerationFileSerializer<ApiFile> {
         return APPLICATION_JSON;
     }
 
-    private ParameterSpec toParameterSpec(ParameterModel param) {
+    private ParameterSpec toParameterSpec(ParameterModel param, String javaName) {
         ClassName annotation = switch (param.location()) {
             case PATH -> PATH_VARIABLE;
             case QUERY -> REQUEST_PARAM;
             case HEADER -> REQUEST_HEADER;
         };
-
-        String javaName = JavaIdentifierUtils.sanitize(toCamelCase(param.name()));
 
         AnnotationSpec.Builder annotationBuilder = AnnotationSpec.builder(annotation);
         if (!javaName.equals(param.name())) {
@@ -214,6 +237,20 @@ public class ClientSerializer implements GenerationFileSerializer<ApiFile> {
 
     private boolean isListType(TypeDescriptor type) {
         return "java.util".equals(type.packageName()) && LIST_TYPE_NAME.equals(type.modelName());
+    }
+
+    /**
+     * The method parameter names of the operation, in the order of its parameters. Parameters that map to the same
+     * Java name, or to the name of the request body argument, get a numeric suffix.
+     */
+    static List<String> parameterNames(ApiOperation operation) {
+        return UniqueNames.deduplicate(
+                operation.parameters().stream().map(ClientSerializer::parameterName).toList(),
+                operation.requestBody() == null ? Set.of() : Set.of(BODY_PARAMETER_NAME));
+    }
+
+    static String parameterName(ParameterModel param) {
+        return JavaIdentifierUtils.sanitize(toCamelCase(param.name()));
     }
 
     private static String toCamelCase(String input) {
